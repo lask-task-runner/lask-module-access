@@ -1,0 +1,109 @@
+// That each list of destinations is enough to use its service: the
+// service's own client runs in a container given that list alone, and
+// fetches something. A destination missing from a list fails the
+// client, and Lask logs it as `egress denied: <host>:<port>`.
+//
+// Needs Docker and the network:
+//
+//   lask sync --module test/live.lask
+//   lask eval --module test/live.lask all
+//
+// Each check is also under the constraint of its service, so `lask
+// check --module test/live.lask` shows the container stays within it.
+
+import * as access from "../main.lask"
+
+// The project directory is not mounted: a check reaches only its
+// service.
+internal sealed(image: Environment, egress: Array<String>, env: Map<String>): Runnable =
+  runnable(image, egress = egress, base_access = "none", env = env)
+
+internal unix = #./images/unix/Dockerfile
+internal anchore = #./images/anchore/Dockerfile
+
+// A JVM reads no proxy variable; Lask's proxy is named this way in every
+// container given egress (lask spec 10.12).
+internal jvm_proxy = "-Dhttps.proxyHost=lask-egress-proxy -Dhttps.proxyPort=3128 -Dhttp.proxyHost=lask-egress-proxy -Dhttp.proxyPort=3128"
+
+npm(): String within access.Sandboxed & access.NpmRegistry & access.NoSource = do {
+  $[sealed(#node:24.22.1-alpine3.24, access.npm_registry, { "NPM_CONFIG_UPDATE_NOTIFIER": "false" })] cd /tmp && npm pack left-pad@1.3.0
+  "ok  npm_registry"
+}
+
+pypi(): String within access.Sandboxed & access.PyPI & access.NoSource = do {
+  $[sealed(#python:3.12.14-alpine3.24, access.pypi, { "PIP_DISABLE_PIP_VERSION_CHECK": "1" })] pip download --no-deps -d /tmp/p six==1.16.0
+  "ok  pypi"
+}
+
+go_proxy(): String within access.Sandboxed & access.GoProxy & access.NoSource = do {
+  $[sealed(#golang:1.27.2-trixie, access.go_proxy, { "GOFLAGS": "-mod=mod" })] cd /tmp && go mod init example.com/x && go mod download golang.org/x/text@v0.20.0
+  "ok  go_proxy"
+}
+
+maven_central(): String within access.Sandboxed & access.MavenCentral & access.NoSource = do {
+  $[sealed(#maven:3.9.16-eclipse-temurin-25-noble, access.maven_central, { "JAVA_TOOL_OPTIONS": jvm_proxy, "MAVEN_ARGS": "--batch-mode --no-transfer-progress -Dmaven.resolver.transport=wagon" })] mvn dependency:get -Dartifact=org.apache.commons:commons-lang3:3.17.0
+  "ok  maven_central"
+}
+
+crates_io(): String within access.Sandboxed & access.CratesIo & access.NoSource = do {
+  $[sealed(#rust:1.98.1-slim-trixie, access.crates_io, {})] cargo init -q --name x /tmp/x && cd /tmp/x && echo 'itoa = "=1.0.11"' >> Cargo.toml && cargo fetch
+  "ok  crates_io"
+}
+
+rubygems(): String within access.Sandboxed & access.RubyGems & access.NoSource = do {
+  $[sealed(#ruby:4.0.7-alpine3.24, access.rubygems, {})] cd /tmp && gem fetch rake -v 13.2.1 && printf 'source "https://rubygems.org"\ngem "rake", "13.2.1"\n' > Gemfile && bundle lock
+  "ok  rubygems"
+}
+
+nuget(): String within access.Sandboxed & access.NuGet & access.NoSource = do {
+  $[sealed(#mcr.microsoft.com/dotnet/sdk:10.0.401-alpine3.24, access.nuget, { "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1" })] dotnet new console -o /tmp/app && cd /tmp/app && dotnet add package Newtonsoft.Json -v 13.0.3
+  "ok  nuget"
+}
+
+// Git over https, the API, a release asset (served from
+// release-assets.githubusercontent.com), an archive (codeload) and a
+// raw file.
+github(): String within access.Sandboxed & access.GitHub & access.NoSource = do {
+  $[sealed(unix, access.github, {})] git clone -q --depth 1 https://github.com/lask-task-runner/lask-module-tools /tmp/t
+  $[sealed(unix, access.github, {})] curl -fsS -o /dev/null https://api.github.com/repos/lask-task-runner/lask/releases/latest
+  $[sealed(unix, access.github, {})] curl -fsSL -o /dev/null https://github.com/lask-task-runner/lask/releases/download/v0.21.0/lask-v0.21.0-linux-amd64.tar.gz
+  $[sealed(unix, access.github, {})] curl -fsSL -o /dev/null https://github.com/lask-task-runner/lask-module-tools/archive/refs/tags/v0.8.0.tar.gz
+  $[sealed(unix, access.github, {})] curl -fsS -o /dev/null https://raw.githubusercontent.com/lask-task-runner/lask/main/README.md
+  "ok  github"
+}
+
+github_api(): String within access.Sandboxed & access.GitHubApi & access.NoSource = do {
+  $[sealed(unix, access.github_api, {})] curl -fsS -o /dev/null https://api.github.com/repos/lask-task-runner/lask/releases/latest
+  "ok  github_api"
+}
+
+grype_db(): String within access.Sandboxed & access.GrypeDb & access.NoSource = do {
+  $[sealed(anchore, access.grype_db, { "GRYPE_DB_CACHE_DIR": "/tmp/grype" })] grype db update
+  "ok  grype_db"
+}
+
+trivy_db(): String within access.Sandboxed & access.TrivyDb & access.NoSource = do {
+  $[sealed(#aquasec/trivy:0.74.0, access.trivy_db, {})] trivy --cache-dir /tmp/trivy image --download-db-only --no-progress
+  "ok  trivy_db"
+}
+
+// A public bucket, read without credentials.
+aws_apis(): String within access.Sandboxed & access.AwsApis & access.NoSource = do {
+  $[sealed(#amazon/aws-cli:2.36.41, access.aws_apis, { "AWS_REGION": "us-east-1", "AWS_PAGER": "" })] aws s3 ls s3://noaa-ghcn-pds/ --no-sign-request
+  "ok  aws_apis"
+}
+
+// A public API of Google, without credentials.
+google_apis(): String within access.Sandboxed & access.GoogleApis & access.NoSource = do {
+  $[sealed(unix, access.google_apis, {})] curl -fsS -o /dev/null https://www.googleapis.com/discovery/v1/apis
+  "ok  google_apis"
+}
+
+// Every check, one after another; fails at the first service a list is
+// not enough for.
+//
+// @return One line per service.
+all(): Array<String> = [
+  npm(), pypi(), go_proxy(), maven_central(), crates_io(), rubygems(), nuget(),
+  github(), github_api(), grype_db(), trivy_db(), aws_apis(), google_apis()
+]

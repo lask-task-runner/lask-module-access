@@ -1,0 +1,131 @@
+// lask-module-access — named access constraints (lask spec 10.11), to
+// write after `within`, and the destinations of the services a task
+// reaches, to give to `egress` (10.12).
+//
+//   import * as access from "access"
+//
+//   test(): String within access.Hermetic & access.ReadOnlySource = ...
+//   fetch(): String within access.Sandboxed & access.NpmRegistry = ...
+//
+// Each constraint bounds one thing, and `&` joins them as a
+// conjunction: what a task does must be within every term. So a
+// service's constraint joins the others, and two services do not join:
+// a task that reaches two writes one constraint listing both. A service comes twice, with one list of destinations: as a
+// constraint, `NpmRegistry`, and as the value its container is given,
+// `npm_registry`. test/consistency.lask has `lask check` show that each
+// value is within its constraint; test/live.lask, that each list is
+// enough to use the service. A value is an Array<String>, which any
+// `egress` and any refined Array<Egress> take. See README.md.
+
+// ---- Where a command runs ---------------------------------------------
+
+// Commands run in containers, never on the host (#local).
+access Contained = { runs: ["container"] }
+
+// No command runs at all: what it covers only computes.
+access NoCommands = { runs: false }
+
+// ---- The project directory --------------------------------------------
+
+// The project directory is read and never written: `base_access = "ro"`.
+access ReadOnlySource = { files: "ro" }
+
+// The project directory is not mounted: `base_access = "none"`.
+access NoSource = { files: "none" }
+
+// ---- The host, past the project directory -----------------------------
+
+// No host directory or named volume is mounted, a cache included.
+access NoVolumes = { volumes: false }
+
+// No port is published on the host.
+access Unexposed = { inbound: false }
+
+// A port is published only on the loopback interfaces, so only the host
+// itself connects to it.
+access LoopbackOnly = { inbound: ["127.0.0.1", "::1"] }
+
+// ---- The network and secrets ------------------------------------------
+
+// No command reaches the network.
+access Offline = { outbound: false }
+
+// No secret is given to a command.
+access NoSecrets = { secrets: false }
+
+// ---- Joined -------------------------------------------------------------
+
+// A command runs in a container that reaches nothing of the host but
+// the project directory, and opens no port: the network and secrets
+// are left to what the task adds.
+access Sandboxed = Contained & NoVolumes & Unexposed
+
+// Sandboxed, and offline: what a command does depends only on the
+// project directory and its image.
+access Hermetic = Sandboxed & Offline
+
+// ---- Package registries -----------------------------------------------
+
+// npm's registry, what `npm ci` and `npm install` fetch from.
+access NpmRegistry = { outbound: ["registry.npmjs.org:443"] }
+npm_registry: Array<String> = ["registry.npmjs.org:443"]
+
+// PyPI: its index, and the files it points to.
+access PyPI = { outbound: ["pypi.org:443", "files.pythonhosted.org:443"] }
+pypi: Array<String> = ["pypi.org:443", "files.pythonhosted.org:443"]
+
+// The Go module proxy, and the checksum database `go` verifies what it
+// downloads against.
+access GoProxy = { outbound: ["proxy.golang.org:443", "sum.golang.org:443"] }
+go_proxy: Array<String> = ["proxy.golang.org:443", "sum.golang.org:443"]
+
+// Maven Central, where Maven and Gradle resolve plugins and dependencies
+// by default (Gradle's `mavenCentral()`).
+access MavenCentral = { outbound: ["repo.maven.apache.org:443"] }
+maven_central: Array<String> = ["repo.maven.apache.org:443"]
+
+// crates.io: its sparse index, and the crates it serves.
+access CratesIo = { outbound: ["index.crates.io:443", "static.crates.io:443"] }
+crates_io: Array<String> = ["index.crates.io:443", "static.crates.io:443"]
+
+// RubyGems.org: `gem install`, and Bundler's index of it.
+access RubyGems = { outbound: ["rubygems.org:443"] }
+rubygems: Array<String> = ["rubygems.org:443"]
+
+// NuGet.org: its service index and the packages it serves.
+access NuGet = { outbound: ["api.nuget.org:443"] }
+nuget: Array<String> = ["api.nuget.org:443"]
+
+// ---- Code hosts -------------------------------------------------------
+
+// GitHub: Git over https, the REST API and uploads to it, archives, and
+// what release assets and raw files are served from.
+access GitHub = { outbound: ["github.com:443", "api.github.com:443", "uploads.github.com:443", "codeload.github.com:443", "*.githubusercontent.com:443"] }
+github: Array<String> = ["github.com:443", "api.github.com:443", "uploads.github.com:443", "codeload.github.com:443", "*.githubusercontent.com:443"]
+
+// GitHub's REST API alone, and uploads to it: what `gh release create`
+// and `gh release upload` reach, without Git or downloads.
+access GitHubApi = { outbound: ["api.github.com:443", "uploads.github.com:443"] }
+github_api: Array<String> = ["api.github.com:443", "uploads.github.com:443"]
+
+// ---- Vulnerability databases ------------------------------------------
+
+// Grype's vulnerability database, what `grype db update` downloads.
+access GrypeDb = { outbound: ["grype.anchore.io:443"] }
+grype_db: Array<String> = ["grype.anchore.io:443"]
+
+// Trivy's vulnerability database, an OCI artifact on mirror.gcr.io,
+// where Trivy looks first.
+access TrivyDb = { outbound: ["mirror.gcr.io:443"] }
+trivy_db: Array<String> = ["mirror.gcr.io:443"]
+
+// ---- Cloud APIs -------------------------------------------------------
+
+// The APIs of AWS in its commercial regions: STS, S3, and every other
+// service at <service>.<region>.amazonaws.com.
+access AwsApis = { outbound: ["*.amazonaws.com:443"] }
+aws_apis: Array<String> = ["*.amazonaws.com:443"]
+
+// The APIs of Google Cloud, OAuth included (oauth2.googleapis.com).
+access GoogleApis = { outbound: ["*.googleapis.com:443"] }
+google_apis: Array<String> = ["*.googleapis.com:443"]

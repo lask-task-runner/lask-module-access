@@ -1,0 +1,64 @@
+{
+    "images": {
+        "#amazon/aws-cli:2.36.41": {
+            "digest": "sha256:be7c8de0160a2e2269159bc2634c002c85b1a21d6322e2ad513b3f7f48325c99",
+            "kind": "registry",
+            "ref": "amazon/aws-cli:2.36.41"
+        },
+        "#aquasec/trivy:0.74.0": {
+            "digest": "sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969",
+            "kind": "registry",
+            "ref": "aquasec/trivy:0.74.0"
+        },
+        "#ghcr.io/lask-task-runner/lask-egress-proxy@sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d": {
+            "digest": "sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d",
+            "kind": "registry",
+            "ref": "ghcr.io/lask-task-runner/lask-egress-proxy@sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d"
+        },
+        "#golang:1.27.2-trixie": {
+            "digest": "sha256:47667934874913a449b96faa7ef4777fa285d9ec29126ee80ed61c45b7cccf0e",
+            "kind": "registry",
+            "ref": "golang:1.27.2-trixie"
+        },
+        "#images/anchore/Dockerfile": {
+            "kind": "recipe",
+            "tag": "lask/7262e953a2a82cd5bbb7e71da0ee44951bfb34a74853922a70b596dc842fb24f"
+        },
+        "#images/unix/Dockerfile": {
+            "kind": "recipe",
+            "tag": "lask/06bd15f752b19cff09f24c876ae253619a8f04c5e75dc678f44d42f31a5bcd1c"
+        },
+        "#maven:3.9.16-eclipse-temurin-25-noble": {
+            "digest": "sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976",
+            "kind": "registry",
+            "ref": "maven:3.9.16-eclipse-temurin-25-noble"
+        },
+        "#mcr.microsoft.com/dotnet/sdk:10.0.401-alpine3.24": {
+            "digest": "sha256:3cc3bbbbf93d82104892f42aa9106b6be4d120346dea0649643a97c801525256",
+            "kind": "registry",
+            "ref": "mcr.microsoft.com/dotnet/sdk:10.0.401-alpine3.24"
+        },
+        "#node:24.22.1-alpine3.24": {
+            "digest": "sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53",
+            "kind": "registry",
+            "ref": "node:24.22.1-alpine3.24"
+        },
+        "#python:3.12.14-alpine3.24": {
+            "digest": "sha256:4c47124a8391cb7a9f571164147d154777cf012a4ece5f86097130d7a4478111",
+            "kind": "registry",
+            "ref": "python:3.12.14-alpine3.24"
+        },
+        "#ruby:4.0.7-alpine3.24": {
+            "digest": "sha256:7fe9cfc6976912a171faaeb93d8c2770ef483c1622e45d9c88aeee626058fcca",
+            "kind": "registry",
+            "ref": "ruby:4.0.7-alpine3.24"
+        },
+        "#rust:1.98.1-slim-trixie": {
+            "digest": "sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7",
+            "kind": "registry",
+            "ref": "rust:1.98.1-slim-trixie"
+        }
+    },
+    "lock_version": 1,
+    "modules": {}
+}

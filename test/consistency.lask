@@ -1,0 +1,45 @@
+// What `lask check` shows of this module: each destination value is
+// within the constraint of the same service, and the joined constraints
+// admit what they are meant to. Nothing here runs.
+//
+//   lask check --module test/consistency.lask
+
+import * as access from "../main.lask"
+
+// A container that reaches nothing of the host, and only what it is
+// given in egress.
+internal box(egress: Array<String>): Runnable = runnable(#alpine:3.22, egress = egress, base_access = "ro")
+
+// ---- Each value is within its constraint ------------------------------
+
+internal npm_registry_within(): String within access.NpmRegistry = $[box(access.npm_registry)] true
+internal pypi_within(): String within access.PyPI = $[box(access.pypi)] true
+internal go_proxy_within(): String within access.GoProxy = $[box(access.go_proxy)] true
+internal maven_central_within(): String within access.MavenCentral = $[box(access.maven_central)] true
+internal crates_io_within(): String within access.CratesIo = $[box(access.crates_io)] true
+internal rubygems_within(): String within access.RubyGems = $[box(access.rubygems)] true
+internal nuget_within(): String within access.NuGet = $[box(access.nuget)] true
+internal github_within(): String within access.GitHub = $[box(access.github)] true
+internal github_api_within(): String within access.GitHubApi = $[box(access.github_api)] true
+internal grype_db_within(): String within access.GrypeDb = $[box(access.grype_db)] true
+internal trivy_db_within(): String within access.TrivyDb = $[box(access.trivy_db)] true
+internal aws_apis_within(): String within access.AwsApis = $[box(access.aws_apis)] true
+internal google_apis_within(): String within access.GoogleApis = $[box(access.google_apis)] true
+
+// ---- The joined constraints -----------------------------------------------
+
+// Hermetic admits a container with no network that reads the project.
+internal hermetic(): String within access.Hermetic & access.ReadOnlySource & access.NoSecrets =
+  $[#alpine:3.22{ network: "none", base_access: "ro" }] true
+
+// Sandboxed leaves the network to what the task adds.
+internal sandboxed_fetch(): String within access.Sandboxed & access.PyPI =
+  $[box(access.pypi)] true
+
+// LoopbackOnly admits a port published on 127.0.0.1, and implies
+// Contained: the host is within no constraint that bounds inbound.
+internal loopback(): String within access.LoopbackOnly =
+  $[#alpine:3.22{ publish: ["127.0.0.1:8080:80"] }] true
+
+// NoCommands admits what only computes.
+internal pure(): Number within access.NoCommands = 1 + 1

@@ -1,0 +1,45 @@
+// What `lask check` must refuse: each function here exceeds the
+// constraint it is under, once. scripts/test.sh counts the errors.
+//
+//   lask check --module test/exceeds.lask    # fails, by design
+
+import * as access from "../main.lask"
+
+internal box(egress: Array<String>): Runnable = runnable(#alpine:3.22, egress = egress, base_access = "ro")
+
+// `&` is the conjunction of its terms: a destination must be within
+// each, so two services joined admit neither's own destinations.
+internal two_services(): String within access.NpmRegistry & access.GitHub =
+  $[box(access.npm_registry)] true
+
+// A registry's constraint admits no other destination.
+internal other_host(): String within access.NpmRegistry =
+  $[box(["example.com:443"])] true
+
+// Offline admits no egress, an empty one aside.
+internal offline(): String within access.Offline =
+  $[box(access.pypi)] true
+
+// Hermetic admits no network but none.
+internal hermetic_default_network(): String within access.Hermetic =
+  $[#alpine:3.22{ base_access: "ro" }] true
+
+// ReadOnlySource admits no write to the project directory.
+internal writes_source(): String within access.ReadOnlySource =
+  $[#alpine:3.22] true
+
+// Sandboxed admits no volume, a cache included.
+internal cache_volume(): String within access.Sandboxed =
+  $[#alpine:3.22{ volumes: ["lask-cache:/cache"] }] true
+
+// Contained admits no command on the host.
+internal on_host(): String within access.Contained =
+  $[#local] true
+
+// LoopbackOnly admits no port published on every interface.
+internal published(): String within access.LoopbackOnly =
+  $[#alpine:3.22{ publish: ["8080:80"] }] true
+
+// NoSecrets admits no secret, whatever its channel.
+internal with_secret(token!!: String): String within access.NoSecrets =
+  $[#alpine:3.22{ env: { "TOKEN": token } }] true
