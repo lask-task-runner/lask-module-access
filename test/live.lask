@@ -15,7 +15,7 @@ import * as access from "../main.lask"
 
 // The project directory is not mounted: a check reaches only its
 // service.
-internal sealed(image: Environment, egress: Array<String>, env: Map<String>): Runnable =
+internal sealed(image: Environment, egress: Array<String>, env: Map<String, String>): Runnable =
   runnable(image, egress = egress, base_access = "none", env = env)
 
 internal unix = #./images/unix/Dockerfile
