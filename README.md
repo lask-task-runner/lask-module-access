@@ -16,7 +16,7 @@ deps(): String within access.Sandboxed & access.NpmRegistry =
   $[tools.node.env(egress = access.npm_registry)] npm ci
 ```
 
-Requires Lask 0.21.0 or later. It has no dependencies of its own.
+Requires Lask 0.23.0 or later. It has no dependencies of its own.
 
 ## Install
 
